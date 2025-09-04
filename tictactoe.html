@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body class="bg-gradient-to-br from-teal-900 to-purple-900 flex flex-col items-center justify-center min-h-screen text-white">
+
+  <h1 class="text-4xl font-bold mb-8 text-teal-300 drop-shadow-lg">Tic-Tac-Toe Web Application</h1>
+
+
+  <div class="bg-gray-900 p-6 rounded-2xl shadow-2xl flex flex-col items-center border-2 border-purple-500">
+    <div id="status" class="text-lg font-semibold mb-4 text-teal-300">Player X's Turn</div>
+
+    <div id="board" class="grid grid-cols-3 gap-2">
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+      <button class="cell w-20 h-20 bg-purple-700 rounded-xl text-3xl font-bold hover:bg-purple-600 transition"></button>
+    </div>
+
+  
+    <div class="mt-6 flex gap-4">
+      <button onclick="resetGame()" class="px-5 py-2 bg-teal-500 text-white rounded-lg font-semibold hover:bg-teal-600 transition">Restart</button>
+      <button onclick="toggleMode()" class="px-5 py-2 bg-purple-500 text-white rounded-lg font-semibold hover:bg-purple-600 transition">Toggle AI</button>
+    </div>
+  </div>
+
+
+  <div id="popup" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center hidden z-50">
+    <div class="bg-white text-gray-900 p-8 rounded-2xl shadow-xl text-center border-4 border-teal-400">
+      <h2 id="popup-text" class="text-3xl font-bold mb-4 text-purple-600"></h2>
+      <button onclick="resetGame()" class="px-6 py-2 bg-teal-500 text-white rounded-lg font-semibold hover:bg-teal-600 transition">Play Again</button>
+    </div>
+  </div>
+
+  <script>
+    const cells = document.querySelectorAll(".cell");
+    const statusText = document.getElementById("status");
+    let currentPlayer = "X";
+    let gameActive = true;
+    let vsComputer = false;
+    let board = ["", "", "", "", "", "", "", "", ""];
+
+    const winPatterns = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function handleClick(e) {
+      const index = Array.from(cells).indexOf(e.target);
+      if (board[index] !== "" || !gameActive) return;
+
+      board[index] = currentPlayer;
+      e.target.textContent = currentPlayer;
+
+      if (checkWinner()) {
+        const winner = currentPlayer === "O" && vsComputer ? "Computer" : `Player ${currentPlayer}`;
+        showWinnerPopup(winner, true);
+        gameActive = false;
+        return;
+      }
+
+      if (!board.includes("")) {
+        showWinnerPopup("Draw", false);
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      statusText.textContent = `Player ${currentPlayer}'s Turn`;
+
+      if (vsComputer && currentPlayer === "O") {
+        setTimeout(computerMove, 500);
+      }
+    }
+
+    function checkWinner() {
+      return winPatterns.some(pattern => {
+        return pattern.every(index => board[index] === currentPlayer);
+      });
+    }
+
+    function computerMove() {
+      let emptyIndices = board.map((val, idx) => val === "" ? idx : null).filter(v => v !== null);
+      let randomIndex = emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+      board[randomIndex] = "O";
+      cells[randomIndex].textContent = "O";
+
+      if (checkWinner()) {
+        showWinnerPopup("Computer", true);
+        gameActive = false;
+        return;
+      }
+
+      if (!board.includes("")) {
+        showWinnerPopup("Draw", false);
+        gameActive = false;
+        return;
+      }
+
+      currentPlayer = "X";
+      statusText.textContent = "Player X's Turn";
+    }
+
+    function resetGame() {
+      board.fill("");
+      cells.forEach(cell => cell.textContent = "");
+      currentPlayer = "X";
+      gameActive = true;
+      statusText.textContent = vsComputer ? "Player X vs 🤖 Computer" : "Player X's Turn";
+      document.getElementById("popup").classList.add("hidden");
+    }
+
+    function toggleMode() {
+      vsComputer = !vsComputer;
+      resetGame();
+      statusText.textContent = vsComputer ? "Player X vs 🤖 Computer" : "Player X vs Player O";
+    }
+
+    function showWinnerPopup(winner, shouldConfetti) {
+      const popup = document.getElementById("popup");
+      const popupText = document.getElementById("popup-text");
+      popupText.textContent = winner === "Draw" ? "😲 It's a Draw!" : `🎉 ${winner} Wins!`;
+      popup.classList.remove("hidden");
+
+      if (shouldConfetti) {
+        confetti({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+    }
+
+    cells.forEach(cell => cell.addEventListener("click", handleClick));
+  </script>
+</body>
+</html>
